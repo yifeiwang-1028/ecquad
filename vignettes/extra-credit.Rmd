@@ -90,9 +90,14 @@ knitr::kable(mc_check(beta, x, sigma, nrep = 1000), digits = 3)
 rounded_fit <- fit_quad(dat, "y1", beta)$table
 exact_fit <- fit_quad(dat, "y", beta)$table
 
-rounding_check <- data.frame(term = exact_fit$term, 
-    estimate_rounded = rounded_fit$estimate, estimate_exact = exact_fit$estimate, se_rounded = rounded_fit$se, se_exact = exact_fit$se)
+rounding_check <- data.frame(
+  term = exact_fit$term,
+  estimate_rounded = rounded_fit$estimate,
+  estimate_exact = exact_fit$estimate,
+  se_rounded = rounded_fit$se,
+  se_exact = exact_fit$se)
 
+knitr::kable(rounding_check, digits = 2)
 knitr::kable(rounding_check, digits = 2)
 ```
 Rounding changed only the intercept estimate, from 6.01 to 6.00. All three standard errors were the same. Rounding had very little effect on the fit in this example.
