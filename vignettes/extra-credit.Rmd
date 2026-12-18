@@ -44,7 +44,8 @@ compare_datasets(data.frame(x = dat$x, y = dat$y1), ai)
 ```
 AI: I used GPT 6.2sol to read the red dots from a photo of my hand drawn graph.
 
-Prompt: Can you read my red dots from the photo and save into ai.csv?
+Prompt: This is a photo of graph paper. The x axis has 1 cm per unit and the y axis has 1 cm per unit; the grid lines are 1 mm. For each of these 30 x values: [list], read the y coordinate of the plotted point to the nearest 0.1 and return a CSV with columns x and y. If a point is missing or ambiguous, put NA.
+
 
 ## 4. Fit
 
@@ -56,13 +57,10 @@ res$sigma_hat
 ### matrix formula
 ```{r}
 X <- model.matrix(res$fit)
-sigma_sq <- sigma(res$fit)^2
+se_matrix <- sqrt(diag(sigma(res$fit)^2 * solve(t(X) %*% X)))
+se_lm <- coef(summary(res$fit))[, "Std. Error"]
 
-cov_matrix <- sigma_sq * solve(t(X) %*% X)
-se_matrix <- sqrt(diag(cov_matrix))
-se_lm <- summary(res$fit)$coefficients[, "Std. Error"]
-
-knitr::kable(cbind(se_matrix, se_lm), col.names = c("Matrix formula", "summary(lm)"), digits = 3)
+knitr::kable(cbind(Matrix = se_matrix, LM = se_lm), digits = 3)
 
 all.equal(se_matrix, se_lm)
 ```
@@ -85,30 +83,34 @@ plot(res$fit, which = 1)
 ```{r mc, cache = TRUE}
 knitr::kable(mc_check(beta, x, sigma, nrep = 1000), digits = 3)
 ```
+The empirical standard deviations were close to the reported SEs, and all coverage rates were near 95%.
 
 ```{r}
-rounded_fit <- fit_quad(dat, "y1", beta)$table
-exact_fit <- fit_quad(dat, "y", beta)$table
+r <- fit_quad(dat, "y1", beta)$table
+e <- fit_quad(dat, "y", beta)$table
 
-rounding_check <- data.frame(
-  term = exact_fit$term,
-  estimate_rounded = rounded_fit$estimate,
-  estimate_exact = exact_fit$estimate,
-  se_rounded = rounded_fit$se,
-  se_exact = exact_fit$se)
-
-knitr::kable(rounding_check, digits = 2)
-knitr::kable(rounding_check, digits = 2)
+knitr::kable(cbind(r[, 1:3], e[, 2:3]),
+  col.names = c("Term", "Rounded", "Rounded SE", "Exact", "Exact SE"),
+  digits = 2)
 ```
 Rounding changed only the intercept estimate, from 6.01 to 6.00. All three standard errors were the same. Rounding had very little effect on the fit in this example.
-
-```{r}
-cov2cor(vcov(res$fit))
-```
 
 ## 7. Reflection
 
 Write 150-300 words (see the assignment).
 
-I ran 'res$table' to check that the 95% confidence intervals for all three coefficients included their true values. For b0, the true value is 6, and 95% CI = [4.5775777 7.4286514], for b1, the true value is 0.5, and 95% CI = [0.3108453 0.7537840], for b2, the true value is 0.2, and 95% CI = [0.1886601 0.3023338]. I wouldn’t expect that to happen every time. If I repeated the study using the same method, about 95% of the intervals for each coefficient would contain its true value. Rounding was the only step where I saw a difference. compare_datasets() results show no errors (all 0) for both hand-entered and AI-transcribed data, since I drew the graph very carefully and double checked on it. Looking at cov2cor(vcov(fit)), I found that the intercept and the I(x^2) had the strongest correlation, about -0.7442493. A larger x^2 coefficient raises both sides of the curve. A lower intercept shifts the whole curve down to partly offset that. So they are strongly correlated. The AI read the red dots correctly. If I didn’t have the original R values, I would first compare the values with my hand-entered data, if there were any differences, I would check the dots on my graph.
+I ran 'res$table' to check that the 95% confidence intervals for all three coefficients included their true values. For b0, the true value is 6, and 95% CI = [4.5775777 7.4286514], for b1, the true value is 0.5, and 95% CI = [0.3108453 0.7537840], for b2, the true value is 0.2, and 95% CI = [0.1886601 0.3023338]. I wouldn’t expect that to happen every time. If I repeated the study using the same method, about 95% of the intervals for each coefficient would contain its true value. 
+```{r}
+res$table
+```
+
+
+Rounding was the only step where I saw a difference. compare_datasets() results show no errors (all 0) for both hand-entered and AI-transcribed data, since I drew the graph very carefully and double checked on it. 
+
+Looking at cov2cor(vcov(fit)), I found that the intercept and the I(x^2) had the strongest correlation, about -0.7442493. A larger x^2 coefficient raises both sides of the curve. A lower intercept shifts the whole curve down to partly offset that. So they are strongly correlated. 
+```{r}
+cov2cor(vcov(res$fit))
+```
+
+The AI read the red dots correctly. If I didn’t have the original R values, I would first compare the values with my hand-entered data, if there were any differences, I would check the dots on my graph.
 
